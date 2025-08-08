@@ -54,15 +54,16 @@ const Auth = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/20 via-background to-primary/10 p-4">
+      <Button 
+        variant="ghost" 
+        onClick={() => navigate('/')}
+        className="absolute top-4 left-4 flex items-center gap-2"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        Back to Home
+      </Button>
+      
       <div className="w-full max-w-md">
-        <Button 
-          variant="ghost" 
-          onClick={() => navigate('/')}
-          className="mb-4 flex items-center gap-2"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Home
-        </Button>
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-2 mb-4">
             <Vote className="h-8 w-8 text-primary" />
