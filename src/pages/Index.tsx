@@ -106,7 +106,7 @@ const Index = () => {
           <h2 className="text-5xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-primary via-primary-glow to-primary-dark bg-clip-text text-transparent leading-tight [-webkit-background-clip:text] [background-clip:text]">
             Create & Share
             <br />
-            Royal Polls
+            Polls
           </h2>
           
           <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
