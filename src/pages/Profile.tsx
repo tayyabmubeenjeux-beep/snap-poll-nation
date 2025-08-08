@@ -8,7 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Edit, Trash2, Settings, Crown } from 'lucide-react';
+import { ArrowLeft, Eye, Trash2, Settings, Crown } from 'lucide-react';
 
 interface UserProfile {
   id: string;
@@ -297,7 +297,7 @@ const Profile = () => {
                           size="sm"
                           onClick={() => navigate(`/poll/${poll.id}`)}
                         >
-                          <Edit className="h-4 w-4" />
+                          <Eye className="h-4 w-4" />
                         </Button>
                         <Button
                           variant="ghost"

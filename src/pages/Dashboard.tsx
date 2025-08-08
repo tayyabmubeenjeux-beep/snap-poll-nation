@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
-import { Plus, Vote, Users, Eye, Settings, LogOut } from 'lucide-react';
+import { Plus, Vote, Users, Eye, Settings, LogOut, ArrowLeft } from 'lucide-react';
 
 interface UserPoll {
   id: string;
@@ -112,11 +112,21 @@ const Dashboard = () => {
       <div className="container mx-auto p-4">
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-3xl font-bold">My Dashboard</h1>
-            <p className="text-muted-foreground">
-              Welcome back! Manage your polls and view results.
-            </p>
+          <div className="flex items-center gap-4">
+            <Button
+              variant="ghost"
+              onClick={() => navigate('/')}
+              className="text-foreground hover:text-primary"
+            >
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back to Home
+            </Button>
+            <div>
+              <h1 className="text-3xl font-bold">My Dashboard</h1>
+              <p className="text-muted-foreground">
+                Welcome back! Manage your polls and view results.
+              </p>
+            </div>
           </div>
           <div className="flex items-center gap-4">
             <Button onClick={() => navigate('/create-poll')}>
