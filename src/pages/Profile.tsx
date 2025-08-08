@@ -94,12 +94,27 @@ const Profile = () => {
 
   const handleSaveProfile = async () => {
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .upsert({
-          user_id: user?.id,
-          display_name: displayName
-        });
+      let error;
+      
+      if (profile) {
+        // Update existing profile
+        const updateResult = await supabase
+          .from('profiles')
+          .update({
+            display_name: displayName
+          })
+          .eq('user_id', user?.id);
+        error = updateResult.error;
+      } else {
+        // Create new profile
+        const insertResult = await supabase
+          .from('profiles')
+          .insert({
+            user_id: user?.id,
+            display_name: displayName
+          });
+        error = insertResult.error;
+      }
 
       if (error) throw error;
 
