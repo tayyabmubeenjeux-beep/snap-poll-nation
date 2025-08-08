@@ -42,7 +42,10 @@ const Poll = () => {
     if (id) {
       fetchPoll();
       checkIfVoted();
-      subscribeToResults();
+      const cleanup = subscribeToResults();
+      
+      // Cleanup subscription on unmount
+      return cleanup;
     }
   }, [id, user]);
 
@@ -105,7 +108,7 @@ const Poll = () => {
 
   const subscribeToResults = () => {
     const channel = supabase
-      .channel('poll-votes')
+      .channel(`poll-votes-${id}`)
       .on(
         'postgres_changes',
         {
@@ -114,7 +117,21 @@ const Poll = () => {
           table: 'votes',
           filter: `poll_id=eq.${id}`
         },
-        () => {
+        (payload) => {
+          console.log('New vote received:', payload);
+          fetchPoll(); // Refresh vote counts
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'DELETE',
+          schema: 'public',
+          table: 'votes',
+          filter: `poll_id=eq.${id}`
+        },
+        (payload) => {
+          console.log('Vote deleted:', payload);
           fetchPoll(); // Refresh vote counts
         }
       )
