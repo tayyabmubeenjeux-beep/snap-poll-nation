@@ -13,7 +13,6 @@ import { ArrowLeft, Edit, Trash2, Settings, Crown } from 'lucide-react';
 interface UserProfile {
   id: string;
   display_name: string | null;
-  username: string | null;
 }
 
 interface UserPoll {
@@ -33,7 +32,6 @@ const Profile = () => {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [displayName, setDisplayName] = useState('');
-  const [username, setUsername] = useState('');
 
   useEffect(() => {
     if (!user) {
@@ -59,7 +57,6 @@ const Profile = () => {
       if (data) {
         setProfile(data);
         setDisplayName(data.display_name || '');
-        setUsername(data.username || '');
       }
     } catch (error) {
       console.error('Error fetching profile:', error);
@@ -101,16 +98,14 @@ const Profile = () => {
         .from('profiles')
         .upsert({
           user_id: user?.id,
-          display_name: displayName,
-          username: username
+          display_name: displayName
         });
 
       if (error) throw error;
 
       setProfile(prev => prev ? {
         ...prev,
-        display_name: displayName,
-        username: username
+        display_name: displayName
       } : null);
 
       setEditing(false);
@@ -207,7 +202,6 @@ const Profile = () => {
                       <Crown className="h-6 w-6 text-primary" />
                       {profile?.display_name || 'User Profile'}
                     </CardTitle>
-                    <p className="text-muted-foreground">@{profile?.username || 'username'}</p>
                   </div>
                 </div>
                 
@@ -231,17 +225,6 @@ const Profile = () => {
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     placeholder="Enter your display name"
-                    className="bg-background/50 border-primary/20 focus:border-primary"
-                  />
-                </div>
-                
-                <div>
-                  <Label htmlFor="username">Username</Label>
-                  <Input
-                    id="username"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    placeholder="Enter your username"
                     className="bg-background/50 border-primary/20 focus:border-primary"
                   />
                 </div>
