@@ -114,7 +114,6 @@ const Auth = () => {
                       type="text"
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
-                      placeholder="Your name"
                     />
                   </div>
                   <div className="space-y-2">
