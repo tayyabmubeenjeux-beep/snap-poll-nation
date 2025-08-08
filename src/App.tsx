@@ -11,6 +11,7 @@ import Dashboard from "./pages/Dashboard";
 import Profile from "./pages/Profile";
 import CreatePoll from "./pages/CreatePoll";
 import Poll from "./pages/Poll";
+import EditPoll from "./pages/EditPoll";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -40,6 +41,14 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/poll/:id" element={<Poll />} />
+            <Route 
+              path="/poll/:id/edit" 
+              element={
+                <ProtectedRoute>
+                  <EditPoll />
+                </ProtectedRoute>
+              } 
+            />
             <Route 
               path="/dashboard" 
               element={
