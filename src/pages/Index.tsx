@@ -103,7 +103,7 @@ const Index = () => {
             ⚡ Instant Polling Platform
           </Badge>
           
-          <h2 className="text-5xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-primary via-primary-glow to-primary-dark bg-clip-text text-transparent leading-tight">
+          <h2 className="text-5xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-primary via-primary-glow to-primary-dark bg-clip-text text-transparent leading-tight [-webkit-background-clip:text] [background-clip:text]">
             Create & Share
             <br />
             Royal Polls
