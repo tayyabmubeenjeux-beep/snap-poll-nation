@@ -24,6 +24,7 @@ const Dashboard = () => {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
 
+  // Load the user's polls when they first visit the dashboard
   useEffect(() => {
     if (user) {
       fetchUserPolls();
@@ -34,6 +35,8 @@ const Dashboard = () => {
     if (!user) return;
 
     try {
+      // Get all polls created by this user, along with their vote counts
+      // We order by newest first so users see their latest polls at the top
       const { data, error } = await supabase
         .from('polls')
         .select(`

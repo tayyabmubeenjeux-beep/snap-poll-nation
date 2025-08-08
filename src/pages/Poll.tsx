@@ -11,19 +11,21 @@ import { toast } from '@/hooks/use-toast';
 import { Vote, Users, ArrowLeft, Share2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 
+// Shape of a poll record from our database
 interface PollData {
   id: string;
   question: string;
-  is_open: boolean;
-  user_id: string;
+  is_open: boolean; // Whether people can still vote on this poll
+  user_id: string; // Who created this poll
   created_at: string;
 }
 
+// Shape of each answer option in a poll, with vote tallies
 interface PollOption {
   id: string;
-  option_text: string;
-  option_order: number;
-  vote_count: number;
+  option_text: string; // The actual answer text
+  option_order: number; // Display order (1, 2, 3, etc.)
+  vote_count: number; // How many people picked this option
 }
 
 const Poll = () => {
@@ -51,6 +53,7 @@ const Poll = () => {
 
   const fetchPoll = async () => {
     try {
+      // First, let's grab the basic poll information
       const { data: pollData, error: pollError } = await supabase
         .from('polls')
         .select('*')
@@ -60,28 +63,38 @@ const Poll = () => {
       if (pollError) throw pollError;
       setPoll(pollData);
 
-      // Fetch options with vote counts
+      // Now get all the answer options for this poll
       const { data: optionsData, error: optionsError } = await supabase
         .from('poll_options')
-        .select(`
-          id,
-          option_text,
-          option_order,
-          votes:votes(count)
-        `)
+        .select('id, option_text, option_order')
         .eq('poll_id', id)
         .order('option_order');
 
       if (optionsError) throw optionsError;
 
-      const formattedOptions = optionsData.map(option => ({
-        ...option,
-        vote_count: option.votes?.[0]?.count || 0
-      }));
+      // Here's where we count votes for each option
+      // We need to do this separately because Supabase's nested counting can be tricky
+      const formattedOptions = await Promise.all(
+        optionsData.map(async (option) => {
+          const { count, error: countError } = await supabase
+            .from('votes')
+            .select('*', { count: 'exact', head: true })
+            .eq('option_id', option.id);
+
+          if (countError) throw countError;
+
+          return {
+            ...option,
+            vote_count: count || 0 // Default to 0 if no votes yet
+          };
+        })
+      );
 
       setOptions(formattedOptions);
+      // Calculate total votes across all options
       setTotalVotes(formattedOptions.reduce((sum, opt) => sum + opt.vote_count, 0));
     } catch (error: any) {
+      // If something goes wrong, show a friendly error and head back home
       toast({
         title: "Error loading poll",
         description: error.message,
@@ -94,19 +107,42 @@ const Poll = () => {
   };
 
   const checkIfVoted = async () => {
-    if (!user || !id) return;
+    if (!id) return;
 
-    const { data } = await supabase
-      .from('votes')
-      .select('id')
-      .eq('poll_id', id)
-      .eq('user_id', user.id)
-      .single();
+    let hasUserVoted = false;
 
-    setHasVoted(!!data);
+    if (user) {
+      // For logged-in users, we can just check their user ID
+      const { data } = await supabase
+        .from('votes')
+        .select('id')
+        .eq('poll_id', id)
+        .eq('user_id', user.id)
+        .single();
+
+      hasUserVoted = !!data;
+    } else {
+      // For anonymous users, we use a browser-specific token to prevent multiple votes
+      // This isn't perfect (they could clear localStorage), but it's a reasonable approach
+      const storedToken = getStoredVisitorToken();
+      if (storedToken) {
+        const { data } = await supabase
+          .from('votes')
+          .select('id')
+          .eq('poll_id', id)
+          .eq('visitor_token', storedToken)
+          .single();
+
+        hasUserVoted = !!data;
+      }
+    }
+
+    setHasVoted(hasUserVoted);
   };
 
   const subscribeToResults = () => {
+    // This is the magic that makes results update in real-time!
+    // We listen for any new votes or deleted votes on this specific poll
     const channel = supabase
       .channel(`poll-votes-${id}`)
       .on(
@@ -119,7 +155,7 @@ const Poll = () => {
         },
         (payload) => {
           console.log('New vote received:', payload);
-          fetchPoll(); // Refresh vote counts
+          fetchPoll(); // Refresh the vote counts to show the latest results
         }
       )
       .on(
@@ -132,11 +168,12 @@ const Poll = () => {
         },
         (payload) => {
           console.log('Vote deleted:', payload);
-          fetchPoll(); // Refresh vote counts
+          fetchPoll(); // Update counts if someone's vote gets removed
         }
       )
       .subscribe();
 
+    // Return cleanup function to avoid memory leaks
     return () => {
       supabase.removeChannel(channel);
     };
@@ -148,24 +185,39 @@ const Poll = () => {
     setVoting(true);
 
     try {
+      let visitorToken = null;
+      
+      if (!user) {
+        // For folks who aren't logged in, we need to track them somehow
+        // We use a random token stored in their browser
+        visitorToken = getStoredVisitorToken();
+        if (!visitorToken) {
+          visitorToken = generateVisitorToken();
+          storeVisitorToken(visitorToken);
+        }
+      }
+
+      // Record the vote in our database
       const { error } = await supabase
         .from('votes')
         .insert({
           poll_id: poll.id,
           option_id: selectedOption,
-          user_id: user?.id || null,
-          visitor_token: user ? null : generateVisitorToken(),
-          ip_address: null // Will be set by server if needed
+          user_id: user?.id || null, // null for anonymous users
+          visitor_token: visitorToken, // null for logged-in users
+          ip_address: null // Could be used for additional fraud prevention
         });
 
       if (error) throw error;
 
+      // Update the UI to show they've voted
       setHasVoted(true);
       toast({
         title: "Vote recorded!",
         description: "Thanks for participating in this poll.",
       });
     } catch (error: any) {
+      // Something went wrong - let the user know
       toast({
         title: "Error recording vote",
         description: error.message,
@@ -176,10 +228,23 @@ const Poll = () => {
     }
   };
 
+  // Generate a random token to identify anonymous users
+  // This isn't cryptographically secure, but it's fine for preventing casual duplicate votes
   const generateVisitorToken = () => {
     return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
   };
 
+  // Get the visitor token we stored for this specific poll
+  const getStoredVisitorToken = () => {
+    return localStorage.getItem(`visitor_token_${id}`);
+  };
+
+  // Save the visitor token so we can remember this browser voted on this poll
+  const storeVisitorToken = (token: string) => {
+    localStorage.setItem(`visitor_token_${id}`, token);
+  };
+
+  // Quick way to share the poll - just copy the current URL
   const copyShareLink = () => {
     navigator.clipboard.writeText(window.location.href);
     toast({

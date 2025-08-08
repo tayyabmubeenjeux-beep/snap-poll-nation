@@ -17,16 +17,19 @@ const CreatePoll = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
 
+  // Let users add more answer options (polls can have as many as they want)
   const addOption = () => {
     setOptions([...options, '']);
   };
 
+  // Remove an option, but we need at least 2 choices for a poll to make sense
   const removeOption = (index: number) => {
     if (options.length > 2) {
       setOptions(options.filter((_, i) => i !== index));
     }
   };
 
+  // Update the text for a specific option when the user types
   const updateOption = (index: number, value: string) => {
     const newOptions = [...options];
     newOptions[index] = value;
@@ -35,31 +38,32 @@ const CreatePoll = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user) return; // Only logged-in users can create polls
 
     setLoading(true);
     
     try {
-      // Create the poll
+      // First, create the main poll record
       const { data: poll, error: pollError } = await supabase
         .from('polls')
         .insert({
           question,
           user_id: user.id,
-          is_open: true
+          is_open: true // New polls start open for voting
         })
         .select()
         .single();
 
       if (pollError) throw pollError;
 
-      // Create poll options
+      // Now create all the answer options for this poll
+      // We filter out any empty options and add them with proper ordering
       const optionsData = options
-        .filter(option => option.trim() !== '')
+        .filter(option => option.trim() !== '') // Skip empty options
         .map((option, index) => ({
           poll_id: poll.id,
           option_text: option,
-          option_order: index + 1
+          option_order: index + 1 // Start ordering from 1, not 0
         }));
 
       const { error: optionsError } = await supabase
@@ -68,6 +72,7 @@ const CreatePoll = () => {
 
       if (optionsError) throw optionsError;
 
+      // Success! Let the user know and take them to their new poll
       toast({
         title: "Poll created successfully!",
         description: "Your poll is now live and ready for votes.",
@@ -75,6 +80,7 @@ const CreatePoll = () => {
 
       navigate(`/poll/${poll.id}`);
     } catch (error: any) {
+      // Something went wrong - show them what happened
       toast({
         title: "Error creating poll",
         description: error.message,
@@ -85,6 +91,7 @@ const CreatePoll = () => {
     }
   };
 
+  // A poll is valid if it has a question and at least 2 non-empty options
   const isValid = question.trim() !== '' && options.filter(opt => opt.trim() !== '').length >= 2;
 
   return (
